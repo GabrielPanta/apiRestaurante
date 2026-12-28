@@ -22,6 +22,9 @@ public class Pedido {
     @ManyToOne
     private Mesa mesa;
 
+    @ManyToOne
+    private Usuario mozo;
+
     private LocalDateTime fecha;
 
     @Enumerated(EnumType.STRING)

@@ -1,5 +1,6 @@
 package com.gpanta.apiRestaurant.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -27,6 +28,7 @@ public class PedidoDetalle {
     private double precio;
     
     @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "VARCHAR(50)")
     private EstadoPedido estado;
 
     private String notas;

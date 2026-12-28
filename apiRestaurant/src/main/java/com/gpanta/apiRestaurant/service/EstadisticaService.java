@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.gpanta.apiRestaurant.model.EstadoPedido;
@@ -20,11 +19,14 @@ import com.gpanta.apiRestaurant.repository.PedidoRepository;
 @Service
 public class EstadisticaService {
 
-    @Autowired
-    private PedidoRepository pedidoRepository;
+    private final PedidoRepository pedidoRepository;
 
-    @Autowired
-    private PedidoDetalleRepository pedidoDetalleRepository;
+    private final PedidoDetalleRepository pedidoDetalleRepository;
+
+    public EstadisticaService(PedidoRepository pedidoRepository, PedidoDetalleRepository pedidoDetalleRepository) {
+        this.pedidoRepository = pedidoRepository;
+        this.pedidoDetalleRepository = pedidoDetalleRepository;
+    }
 
     public Map<String, Object> resumenHoy() {
         return resumenRango(LocalDate.now(), LocalDate.now());

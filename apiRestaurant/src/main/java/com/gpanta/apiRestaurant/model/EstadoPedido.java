@@ -5,6 +5,7 @@ public enum EstadoPedido {
     EN_PREPARACION,
     LISTO,
     ENTREGADO,
-    CERRADO
+    CERRADO,
+    CANCELADO
 }
 

@@ -14,7 +14,11 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     List<Pedido> findByEstado(EstadoPedido estado);
 
+    List<Pedido> findByEstadoInAndFechaGreaterThanEqualOrderByFechaDesc(List<EstadoPedido> estados, LocalDateTime desde);
+
     List<Pedido> findByMesaIdAndEstadoIn(Long mesaId, List<EstadoPedido> estados);
+
+    boolean existsByMesaId(Long mesaId);
 
     @Query("SELECT COALESCE(SUM(p.total), 0.0) FROM Pedido p WHERE p.fecha >= :inicio AND p.fecha <= :fin AND p.estado = :estado")
     Double totalVentasEnRango(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin, @Param("estado") EstadoPedido estado);

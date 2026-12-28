@@ -7,6 +7,7 @@ import com.gpanta.apiRestaurant.model.PedidoDetalle;
 import com.gpanta.apiRestaurant.repository.PedidoDetalleRepository;
 import com.gpanta.apiRestaurant.service.PedidoService;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,8 +27,9 @@ public class PedidoController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
-    public Pedido crear(@RequestBody CrearPedidoRequest request) {
-        return pedidoService.crearPedido(request);
+    public Pedido crear(@RequestBody CrearPedidoRequest request, Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        return pedidoService.crearPedido(request, email);
     }
 
     @GetMapping("/cocina")
@@ -36,8 +38,20 @@ public class PedidoController {
         return pedidoService.pedidosPorEstado(EstadoPedido.EN_PREPARACION);
     }
 
+    @GetMapping("/cocina/entregados")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA')")
+    public List<Pedido> pedidosEntregadosCocina() {
+        return pedidoService.pedidosEntregadosCocinaHoy();
+    }
+
+    @GetMapping("/cocina/cancelados")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA')")
+    public List<Pedido> pedidosCanceladosCocina() {
+        return pedidoService.pedidosCanceladosCocinaHoy();
+    }
+
     @PutMapping("/{id}/estado")
-    @PreAuthorize("hasAnyRole('COCINA','CAJERO','ADMIN')")
+    @PreAuthorize("hasAnyRole('MOZO','COCINA','CAJERO','ADMIN')")
     public Pedido cambiarEstado(@PathVariable Long id,
                                 @RequestParam EstadoPedido estado) {
         return pedidoService.cambiarEstado(id, estado);
@@ -68,6 +82,34 @@ public class PedidoController {
         return pedidoService.actualizarNotas(detalleId, notas != null ? notas.trim() : "");
     }
 
+    @GetMapping("/detalles/listos")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA')")
+    public List<PedidoDetalle> detallesListos() {
+        return pedidoService.detallesListosParaServir();
+    }
+
+    @PutMapping("/detalles/{detalleId}/estado")
+    @PreAuthorize("hasAnyRole('COCINA','ADMIN','MOZO')")
+    public PedidoDetalle cambiarEstadoDetalle(
+            @PathVariable Long detalleId,
+            @RequestParam EstadoPedido estado,
+            Authentication authentication) {
+        boolean puedeMarcarListoCocina = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_COCINA".equals(a.getAuthority()) || "ROLE_ADMIN".equals(a.getAuthority()));
+        return pedidoService.cambiarEstadoDetalle(detalleId, estado, puedeMarcarListoCocina);
+    }
+
+    @DeleteMapping("/detalles/{detalleId}")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
+    public Pedido cancelarDetalle(
+            @PathVariable Long detalleId,
+            @RequestParam(defaultValue = "1") int cantidad,
+            Authentication authentication) {
+        boolean esAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        return pedidoService.cancelarDetalle(detalleId, cantidad, esAdmin);
+    }
+
     @GetMapping("/{pedidoId}/items")
     public List<PedidoDetalle> listarItems(@PathVariable Long pedidoId) {
         return pedidoDetalleRepository.findByPedidoId(pedidoId);
@@ -80,9 +122,17 @@ public class PedidoController {
     }
 
     @PutMapping("/{id}/cerrar")
-    @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA')")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA','CAJERO')")
     public Pedido cerrarPedido(@PathVariable Long id) {
         return pedidoService.cerrarPedido(id);
+    }
+
+    @PutMapping("/{id}/cancelar")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
+    public Pedido cancelarPedido(@PathVariable Long id, Authentication authentication) {
+        boolean esAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        return pedidoService.cancelarPedido(id, esAdmin);
     }
 
     @GetMapping("/estado/{estado}")
