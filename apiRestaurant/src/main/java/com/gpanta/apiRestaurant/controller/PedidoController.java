@@ -26,10 +26,16 @@ public class PedidoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','CAJERO')")
     public Pedido crear(@RequestBody CrearPedidoRequest request, Authentication authentication) {
         String email = authentication != null ? authentication.getName() : null;
         return pedidoService.crearPedido(request, email);
+    }
+
+    @GetMapping("/para-llevar/activos")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','CAJERO')")
+    public List<Pedido> pedidosParaLlevarActivos() {
+        return pedidoService.pedidosParaLlevarActivos();
     }
 
     @GetMapping("/cocina")
@@ -64,7 +70,7 @@ public class PedidoController {
     }
 
     @PostMapping("/{pedidoId}/items")
-    @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','CAJERO')")
     public Pedido agregarItem(
             @PathVariable Long pedidoId,
             @RequestParam Long menuItemId,
@@ -75,7 +81,7 @@ public class PedidoController {
     }
 
     @PutMapping("/detalles/{detalleId}/notas")
-    @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','CAJERO')")
     public PedidoDetalle actualizarNotas(
             @PathVariable Long detalleId,
             @RequestBody(required = false) String notas) {
@@ -83,13 +89,13 @@ public class PedidoController {
     }
 
     @GetMapping("/detalles/listos")
-    @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA')")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA','CAJERO')")
     public List<PedidoDetalle> detallesListos() {
         return pedidoService.detallesListosParaServir();
     }
 
     @PutMapping("/detalles/{detalleId}/estado")
-    @PreAuthorize("hasAnyRole('COCINA','ADMIN','MOZO')")
+    @PreAuthorize("hasAnyRole('COCINA','ADMIN','MOZO','CAJERO')")
     public PedidoDetalle cambiarEstadoDetalle(
             @PathVariable Long detalleId,
             @RequestParam EstadoPedido estado,
@@ -100,7 +106,7 @@ public class PedidoController {
     }
 
     @DeleteMapping("/detalles/{detalleId}")
-    @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','CAJERO')")
     public Pedido cancelarDetalle(
             @PathVariable Long detalleId,
             @RequestParam(defaultValue = "1") int cantidad,
@@ -128,7 +134,7 @@ public class PedidoController {
     }
 
     @PutMapping("/{id}/cancelar")
-    @PreAuthorize("hasAnyRole('MOZO','ADMIN')")
+    @PreAuthorize("hasAnyRole('MOZO','ADMIN','CAJERO')")
     public Pedido cancelarPedido(@PathVariable Long id, Authentication authentication) {
         boolean esAdmin = authentication.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));

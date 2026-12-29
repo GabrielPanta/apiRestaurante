@@ -8,6 +8,7 @@ import com.gpanta.apiRestaurant.model.MenuItem;
 import com.gpanta.apiRestaurant.model.Mesa;
 import com.gpanta.apiRestaurant.model.Pedido;
 import com.gpanta.apiRestaurant.model.PedidoDetalle;
+import com.gpanta.apiRestaurant.model.TipoPedido;
 import com.gpanta.apiRestaurant.model.Usuario;
 import com.gpanta.apiRestaurant.repository.MenuItemRepository;
 import com.gpanta.apiRestaurant.repository.MesaRepository;
@@ -55,28 +56,47 @@ public class PedidoService {
             throw new BusinessException("No se puede crear un pedido sin items");
         }
 
-        // Bloqueo pesimista sobre la mesa para evitar pedidos duplicados si 2 mozos pulsan a la vez
-        Mesa mesa = mesaRepository.findByIdForUpdate(request.getMesaId())
-                .orElseThrow(() -> new BusinessException("Mesa no encontrada"));
+        TipoPedido tipo = request.getTipoPedido() != null
+                ? request.getTipoPedido()
+                : (request.getMesaId() != null ? TipoPedido.MESA : TipoPedido.PARA_LLEVAR);
 
-        if (mesa.getEstado() != EstadoMesa.LIBRE && mesa.getEstado() != EstadoMesa.RESERVADA) {
-            throw new BusinessException("La mesa ya está ocupada");
-        }
+        Mesa mesa = null;
+        String nombreCliente = null;
 
-        if (pedidoActivoPorMesa(mesa.getId()) != null) {
-            throw new BusinessException("La mesa ya tiene un pedido activo");
+        if (tipo == TipoPedido.PARA_LLEVAR) {
+            if (request.getNombreCliente() == null || request.getNombreCliente().isBlank()) {
+                throw new BusinessException("Ingresa el nombre del cliente para el pedido para llevar");
+            }
+            nombreCliente = request.getNombreCliente().trim();
+        } else {
+            if (request.getMesaId() == null) {
+                throw new BusinessException("Debes indicar una mesa para el pedido");
+            }
+            // Bloqueo pesimista sobre la mesa para evitar pedidos duplicados si 2 mozos pulsan a la vez
+            mesa = mesaRepository.findByIdForUpdate(request.getMesaId())
+                    .orElseThrow(() -> new BusinessException("Mesa no encontrada"));
+
+            if (mesa.getEstado() != EstadoMesa.LIBRE && mesa.getEstado() != EstadoMesa.RESERVADA) {
+                throw new BusinessException("La mesa ya está ocupada");
+            }
+
+            if (pedidoActivoPorMesa(mesa.getId()) != null) {
+                throw new BusinessException("La mesa ya tiene un pedido activo");
+            }
+
+            mesa.setEstado(EstadoMesa.OCUPADA);
+            mesaRepository.save(mesa);
         }
 
         Usuario mozo = (emailMozo != null && !emailMozo.isBlank())
                 ? usuarioRepository.findByEmail(emailMozo).orElse(null)
                 : null;
 
-        mesa.setEstado(EstadoMesa.OCUPADA);
-        mesaRepository.save(mesa);
-
         Pedido pedido = new Pedido();
         pedido.setMesa(mesa);
         pedido.setMozo(mozo);
+        pedido.setTipoPedido(tipo);
+        pedido.setNombreCliente(nombreCliente);
         pedido.setFecha(LocalDateTime.now());
         pedido.setEstado(EstadoPedido.PENDIENTE);
         pedido.setTotal(0);
@@ -119,6 +139,13 @@ public class PedidoService {
 
     public List<Pedido> pedidosPorEstado(EstadoPedido estado) {
         return pedidoRepository.findByEstado(estado);
+    }
+
+    public List<Pedido> pedidosParaLlevarActivos() {
+        return pedidoRepository.findByTipoPedidoAndEstadoInOrderByFechaDesc(
+                TipoPedido.PARA_LLEVAR,
+                List.of(EstadoPedido.PENDIENTE, EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO)
+        );
     }
 
     public List<Pedido> pedidosEntregadosCocinaHoy() {
@@ -256,12 +283,14 @@ public class PedidoService {
                 detalleRepository.delete(detalle);
                 detalleRepository.flush();
 
-                // Si el pedido nunca se envió a cocina y quedó vacío, eliminarlo y liberar la mesa
+                // Si el pedido nunca se envió a cocina y quedó vacío, eliminarlo y liberar la mesa si aplica
                 List<PedidoDetalle> restantes = detalleRepository.findByPedidoId(pedidoId);
                 if (restantes.isEmpty() && pedido.getEstado() == EstadoPedido.PENDIENTE) {
                     Mesa mesa = pedido.getMesa();
-                    mesa.setEstado(EstadoMesa.LIBRE);
-                    mesaRepository.save(mesa);
+                    if (mesa != null) {
+                        mesa.setEstado(EstadoMesa.LIBRE);
+                        mesaRepository.save(mesa);
+                    }
                     pedidoRepository.delete(pedido);
                     return null;
                 }
@@ -390,8 +419,10 @@ public class PedidoService {
         pedido.setEstado(EstadoPedido.CERRADO);
 
         Mesa mesa = pedido.getMesa();
-        mesa.setEstado(EstadoMesa.LIBRE);
-        mesaRepository.save(mesa);
+        if (mesa != null) {
+            mesa.setEstado(EstadoMesa.LIBRE);
+            mesaRepository.save(mesa);
+        }
 
         return pedidoRepository.save(pedido);
     }
@@ -430,8 +461,10 @@ public class PedidoService {
         }
 
         Mesa mesa = pedido.getMesa();
-        mesa.setEstado(EstadoMesa.LIBRE);
-        mesaRepository.save(mesa);
+        if (mesa != null) {
+            mesa.setEstado(EstadoMesa.LIBRE);
+            mesaRepository.save(mesa);
+        }
 
         return pedidoRepository.save(pedido);
     }
@@ -490,8 +523,10 @@ public class PedidoService {
 
         if (restantesActivos.isEmpty()) {
             Mesa mesa = pedido.getMesa();
-            mesa.setEstado(EstadoMesa.LIBRE);
-            mesaRepository.save(mesa);
+            if (mesa != null) {
+                mesa.setEstado(EstadoMesa.LIBRE);
+                mesaRepository.save(mesa);
+            }
 
             if (pedido.getEstado() == EstadoPedido.PENDIENTE) {
                 pedidoRepository.delete(pedido);

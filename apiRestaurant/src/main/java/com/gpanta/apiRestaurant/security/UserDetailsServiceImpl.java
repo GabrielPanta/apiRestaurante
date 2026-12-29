@@ -29,6 +29,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return User.builder()
                 .username(usuario.getEmail())
                 .password(usuario.getPassword())
+                .disabled(!usuario.isActivo())
                 //.roles(usuario.getRol().name())
                 .authorities("ROLE_" + usuario.getRol().name()) // 🔥 CLAVE
                 .build();

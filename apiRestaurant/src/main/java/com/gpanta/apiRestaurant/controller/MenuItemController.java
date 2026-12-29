@@ -35,7 +35,7 @@ public class MenuItemController {
     }
 
     @GetMapping("/disponibles")
-    @PreAuthorize("hasAnyRole('ADMIN','MOZO','COCINA')")
+    @PreAuthorize("hasAnyRole('ADMIN','MOZO','COCINA','CAJERO')")
     public List<MenuItem> disponibles() {
         return menuItemService.listarDisponibles();
     }

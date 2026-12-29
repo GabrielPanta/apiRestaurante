@@ -32,4 +32,10 @@ public class Usuario {
 
     @Enumerated(EnumType.STRING)
     private Rol rol;
+
+    private Boolean activo = true;
+
+    public boolean isActivo() {
+        return activo == null || activo;
+    }
 }

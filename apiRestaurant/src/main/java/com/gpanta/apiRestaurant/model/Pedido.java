@@ -2,6 +2,7 @@ package com.gpanta.apiRestaurant.model;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -24,6 +25,12 @@ public class Pedido {
 
     @ManyToOne
     private Usuario mozo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "VARCHAR(30)")
+    private TipoPedido tipoPedido = TipoPedido.MESA;
+
+    private String nombreCliente;
 
     private LocalDateTime fecha;
 

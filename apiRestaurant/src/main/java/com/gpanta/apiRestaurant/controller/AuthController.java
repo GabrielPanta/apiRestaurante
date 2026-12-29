@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.gpanta.apiRestaurant.dto.LoginRequest;
 import com.gpanta.apiRestaurant.dto.LoginResponse;
+import com.gpanta.apiRestaurant.exception.BusinessException;
 import com.gpanta.apiRestaurant.model.Usuario;
 import com.gpanta.apiRestaurant.repository.UsuarioRepository;
 import com.gpanta.apiRestaurant.security.JwtUtil;
@@ -35,6 +36,15 @@ public class AuthController {
 
     @PostMapping("/register")
     public Usuario registrar(@RequestBody Usuario usuario) {
+        if (usuario.getEmail() == null || usuario.getEmail().isBlank()) {
+            throw new BusinessException("El correo electrónico es obligatorio");
+        }
+        String email = usuario.getEmail().trim().toLowerCase();
+        if (usuarioRepository.findByEmail(email).isPresent()) {
+            throw new BusinessException("Ya existe un usuario con ese correo electrónico");
+        }
+        usuario.setEmail(email);
+        usuario.setActivo(true);
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         return usuarioRepository.save(usuario);
     }
