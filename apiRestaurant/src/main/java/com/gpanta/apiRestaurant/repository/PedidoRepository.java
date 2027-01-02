@@ -33,4 +33,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     @Query("SELECT p FROM Pedido p WHERE p.fecha >= :inicio AND p.fecha <= :fin AND p.estado = :estado ORDER BY p.fecha ASC")
     List<Pedido> pedidosCerradosEnRango(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin, @Param("estado") EstadoPedido estado);
+
+    @Query("SELECT p FROM Pedido p WHERE p.estado = :estado AND COALESCE(p.fechaCierre, p.fecha) >= :inicio AND COALESCE(p.fechaCierre, p.fecha) <= :fin ORDER BY COALESCE(p.fechaCierre, p.fecha) DESC")
+    List<Pedido> boletasEnRango(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin, @Param("estado") EstadoPedido estado);
 }

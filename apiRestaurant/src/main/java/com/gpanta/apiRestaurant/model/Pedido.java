@@ -34,8 +34,14 @@ public class Pedido {
 
     private LocalDateTime fecha;
 
+    private LocalDateTime fechaCierre;
+
     @Enumerated(EnumType.STRING)
     private EstadoPedido estado;
+
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "VARCHAR(30)")
+    private MetodoPago metodoPago;
 
     private double total;
 }

@@ -2,14 +2,17 @@ package com.gpanta.apiRestaurant.controller;
 
 import com.gpanta.apiRestaurant.dto.CrearPedidoRequest;
 import com.gpanta.apiRestaurant.model.EstadoPedido;
+import com.gpanta.apiRestaurant.model.MetodoPago;
 import com.gpanta.apiRestaurant.model.Pedido;
 import com.gpanta.apiRestaurant.model.PedidoDetalle;
 import com.gpanta.apiRestaurant.repository.PedidoDetalleRepository;
 import com.gpanta.apiRestaurant.service.PedidoService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -129,8 +132,18 @@ public class PedidoController {
 
     @PutMapping("/{id}/cerrar")
     @PreAuthorize("hasAnyRole('MOZO','ADMIN','COCINA','CAJERO')")
-    public Pedido cerrarPedido(@PathVariable Long id) {
-        return pedidoService.cerrarPedido(id);
+    public Pedido cerrarPedido(
+            @PathVariable Long id,
+            @RequestParam(required = false) MetodoPago metodoPago) {
+        return pedidoService.cerrarPedido(id, metodoPago);
+    }
+
+    @GetMapping("/boletas")
+    @PreAuthorize("hasAnyRole('CAJERO','ADMIN')")
+    public List<Pedido> boletas(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
+        return pedidoService.boletasPorRango(inicio, fin);
     }
 
     @PutMapping("/{id}/cancelar")

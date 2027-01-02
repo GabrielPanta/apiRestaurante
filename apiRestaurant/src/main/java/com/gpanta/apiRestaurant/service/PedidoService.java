@@ -6,6 +6,7 @@ import com.gpanta.apiRestaurant.model.EstadoMesa;
 import com.gpanta.apiRestaurant.model.EstadoPedido;
 import com.gpanta.apiRestaurant.model.MenuItem;
 import com.gpanta.apiRestaurant.model.Mesa;
+import com.gpanta.apiRestaurant.model.MetodoPago;
 import com.gpanta.apiRestaurant.model.Pedido;
 import com.gpanta.apiRestaurant.model.PedidoDetalle;
 import com.gpanta.apiRestaurant.model.TipoPedido;
@@ -145,6 +146,16 @@ public class PedidoService {
         return pedidoRepository.findByTipoPedidoAndEstadoInOrderByFechaDesc(
                 TipoPedido.PARA_LLEVAR,
                 List.of(EstadoPedido.PENDIENTE, EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO)
+        );
+    }
+
+    public List<Pedido> boletasPorRango(LocalDate fechaInicio, LocalDate fechaFin) {
+        LocalDate inicio = fechaInicio != null ? fechaInicio : LocalDate.now();
+        LocalDate fin = fechaFin != null ? fechaFin : inicio;
+        return pedidoRepository.boletasEnRango(
+                inicio.atStartOfDay(),
+                fin.atTime(23, 59, 59, 999_999_999),
+                EstadoPedido.CERRADO
         );
     }
 
@@ -384,6 +395,11 @@ public class PedidoService {
 
     @Transactional
     public Pedido cerrarPedido(Long pedidoId) {
+        return cerrarPedido(pedidoId, MetodoPago.EFECTIVO);
+    }
+
+    @Transactional
+    public Pedido cerrarPedido(Long pedidoId, MetodoPago metodoPago) {
 
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new BusinessException("Pedido no encontrado"));
@@ -417,6 +433,8 @@ public class PedidoService {
 
         recalcularTotal(pedido);
         pedido.setEstado(EstadoPedido.CERRADO);
+        pedido.setMetodoPago(metodoPago != null ? metodoPago : MetodoPago.EFECTIVO);
+        pedido.setFechaCierre(LocalDateTime.now());
 
         Mesa mesa = pedido.getMesa();
         if (mesa != null) {
